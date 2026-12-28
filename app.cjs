@@ -1,3 +1,4 @@
+const { rateLimit } = require("express-rate-limit");
 const crypto = require("node:crypto"),
   { promisify } = require("node:util");
 const scrypt = promisify(crypto.scrypt);
@@ -16,6 +17,11 @@ const {
 const RETENTION = 96 * 3600000;
 function createApp({ store, now = () => Date.now() }) {
   const app = base();
+  app.post("/api/workspaces", rateLimit({
+    windowMs: 60000, limit: 10, keyGenerator: () => "demo-workspace-starts",
+    standardHeaders: "draft-8", legacyHeaders: false,
+    message: { error: "The demo start limit was reached. Please wait a minute." },
+  }));
   app.get("/api/health", async (req, res) => {
     await store.count();
     res.json({ status: "ok", storage: "connected" });
